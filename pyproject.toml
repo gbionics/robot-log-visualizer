@@ -42,7 +42,6 @@ dependencies = [
     "numpy",
     "PySide6>=6.5,<7",
     "qtpy>=2.4",
-    "pyqtconsole",
     "resolve-robotics-uri-py",
     "h5py",
     "pyqtgraph",
@@ -93,7 +92,6 @@ gst-plugins-good = "*"
 gst-plugins-bad = "*"
 gst-libav = "*"
 idyntree = "*"
-pyqtconsole = "*"
 meshcat-python = "*"
 resolve-robotics-uri-py = "*"
 

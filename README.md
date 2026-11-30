@@ -1,13 +1,13 @@
 # 🤖 robot-log-visualizer
 
 `robot-log-visualizer` implements a python visualizer to display the data logged with
-[`YarpRobotLoggerDevice`](https://github.com/ami-iit/bipedal-locomotion-framework/tree/master/devices/YarpRobotLoggerDevice) application.
+[`YarpRobotLoggerDevice`](https://github.com/gbionics/bipedal-locomotion-framework/tree/master/devices/YarpRobotLoggerDevice) application.
 
 ## 📝 Install
 
 Please follow one of the following methods to use the software
 
-### <img src="https://github.com/ami-iit/robot-log-visualizer/assets/16744101/8de4bc21-26be-4ec5-a262-6179b53ef082" width="22" height="22"/> Install with `conda` (recommended)
+### <img src="https://github.com/gbionics/robot-log-visualizer/assets/16744101/8de4bc21-26be-4ec5-a262-6179b53ef082" width="22" height="22"/> Install with `conda` (recommended)
 
 Assuming that you have [`conda`](https://docs.conda.io/en/latest/) installed, you can create a new environment and install the `robot-log-visualizer` with the following commands:
 ```console
@@ -53,7 +53,7 @@ pip install robot-log-visualizer
 If you want to use the latest feature of the `robot-log-visualizer` you can install it with the
 following command
 ```console
-python -m pip install git+https://github.com/ami-iit/robot-log-visualizer.git
+python -m pip install git+https://github.com/gbionics/robot-log-visualizer.git
 ```
 
 ### Using PyQt5
@@ -76,10 +76,18 @@ robot-log-visualizer
 
 Once you have installed the `robot-log-visualizer` you can run it from the terminal.
 
-[robot-log-visualizer.webm](https://github.com/ami-iit/robot-log-visualizer/assets/16744101/3fd5c516-da17-4efa-b83b-392b5ce1383b)
+[robot-log-visualizer.webm](https://github.com/gbionics/robot-log-visualizer/assets/16744101/3fd5c516-da17-4efa-b83b-392b5ce1383b)
 
 You can navigate the dataset thanks to the slider or by pressing `Ctrl-f` and `Ctrl-b` to move
 forward and backward.
+
+### Appearance
+
+Use **Edit → Theme** to choose System, Light, or Dark. The selection is saved
+between runs. System follows Qt's color-scheme preference; on Linux it also uses
+the desktop appearance portal when Qt does not report a preference. If neither
+reports one, the brightness of the initial Qt palette selects the light or dark
+theme. The embedded Meshcat view and video content have their own backgrounds.
 
 > [!IMPORTANT]
 > `robot-log-visualizer` only supports reading `.mat` file [version 7.3 or newer](https://www.mathworks.com/help/matlab/import_export/mat-file-versions.html).
@@ -93,7 +101,7 @@ forward and backward.
 | [`v0.0.1`](https://github.com/gbionics/bipedal-locomotion-framework/blob/master/devices/YarpRobotLoggerDevice/docs/log-format/v0.0.1.md) (no `version` variable) | `bipedal-locomotion-framework` up to `v0.28.0` | Not loaded automatically, it can be set manually. |
 
 ### 🤖 Robot model
-Starting from the format `v0.1.0`, the log stores the robot model as a URI (e.g., `package://ergoCub/robots/ergoCubSN001/model.urdf`) that is resolved with [`resolve-robotics-uri-py`](https://github.com/ami-iit/resolve-robotics-uri-py). The packages are searched in the folders listed in the environment variables supported by `resolve-robotics-uri-py`, e.g., `GAZEBO_MODEL_PATH`, `GZ_SIM_RESOURCE_PATH`, `ROS_PACKAGE_PATH` and `AMENT_PREFIX_PATH`. Please remember to add the folder containing your model to one of these environment variables, e.g.
+Starting from the format `v0.1.0`, the log stores the robot model as a URI (e.g., `package://ergoCub/robots/ergoCubSN001/model.urdf`) that is resolved with [`resolve-robotics-uri-py`](https://github.com/gbionics/resolve-robotics-uri-py). The packages are searched in the folders listed in the environment variables supported by `resolve-robotics-uri-py`, e.g., `GAZEBO_MODEL_PATH`, `GZ_SIM_RESOURCE_PATH`, `ROS_PACKAGE_PATH` and `AMENT_PREFIX_PATH`. Please remember to add the folder containing your model to one of these environment variables, e.g.
 ```console
 export GAZEBO_MODEL_PATH=${GAZEBO_MODEL_PATH}:~/my-models
 ```
@@ -110,13 +118,17 @@ When a `.mat` file is opened, the videos saved by the logger in the same folder 
 See the [visualization section of the format specification](https://github.com/gbionics/bipedal-locomotion-framework/blob/master/devices/YarpRobotLoggerDevice/docs/log-format/v0.1.0.md#visualization-with-robot-log-visualizer) for the details.
 
 ##  🐛 Bug reports and support
-All types of [issues](https://github.com/ami-iit/robot-log-visualizer/issues/new) are welcome.
+All types of [issues](https://github.com/gbionics/robot-log-visualizer/issues/new) are welcome.
 
 ## 📝 License
 Materials in this repository are distributed under the following license:
 
-> All software is licensed under the BSD 3-Clause License. See [LICENSE](https://github.com/ami-iit/robot-log-visualizer/blob/main/LICENSE) file for details.
+> The software and bundled icons are licensed under the BSD 3-Clause License.
+> Copyright holders include Istituto Italiano di Tecnologia (IIT) and Generative Bionics S.R.L.
+> See [LICENSE](https://github.com/gbionics/robot-log-visualizer/blob/main/LICENSE) for details.
 
 ## 🧑‍💻 Maintainer
+
+`robot-log-visualizer` is maintained by [Generative Bionics](https://gbionics.ai/).
 
 * Giulio Romualdi ([@GiulioRomualdi](https://github.com/GiulioRomualdi))

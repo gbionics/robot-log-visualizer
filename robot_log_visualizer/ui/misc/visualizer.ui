@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (C) 2026 Istituto Italiano di Tecnologia (IIT).
+     Copyright (C) 2026 Generative Bionics S.R.L.
+     Released under the BSD 3-Clause License. -->
 <ui version="4.0">
  <class>MainWindow</class>
  <widget class="QMainWindow" name="MainWindow">
@@ -143,7 +146,7 @@
             <number>-1</number>
            </property>
            <property name="tabsClosable">
-            <bool>true</bool>
+            <bool>false</bool>
            </property>
            <property name="movable">
             <bool>false</bool>
@@ -438,19 +441,6 @@
          </item>
         </layout>
        </widget>
-       <widget class="QWidget" name="pythonWidget">
-        <property name="autoFillBackground">
-         <bool>false</bool>
-        </property>
-        <attribute name="icon">
-         <iconset theme="terminal">
-          <normaloff>../../../../../.designer/backup</normaloff>../../../../../.designer/backup</iconset>
-        </attribute>
-        <attribute name="title">
-         <string/>
-        </attribute>
-        <layout class="QVBoxLayout" name="pythonWidgetLayout"/>
-       </widget>
        <widget class="QWidget" name="tab_5">
         <attribute name="icon">
          <iconset theme="document">
@@ -470,9 +460,6 @@
            </property>
            <property name="autoFillBackground">
             <bool>false</bool>
-           </property>
-           <property name="styleSheet">
-            <string notr="true">background: white</string>
            </property>
            <property name="verticalScrollBarPolicy">
             <enum>Qt::ScrollBarAsNeeded</enum>

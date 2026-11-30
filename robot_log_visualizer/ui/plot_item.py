@@ -1,12 +1,14 @@
 # Copyright (C) 2022 Istituto Italiano di Tecnologia (IIT). All rights reserved.
+# Copyright (C) 2026 Generative Bionics S.R.L. All rights reserved.
 # This software may be modified and distributed under the terms of the
 # Released under the terms of the BSD 3-Clause License
 
-from qtpy.QtCore import Signal
-from qtpy.QtWidgets import QFrame, QGridLayout, QWidget
+from qtpy.QtCore import QEvent, Signal
+from qtpy.QtWidgets import QApplication, QFrame, QGridLayout, QWidget
 
 from robot_log_visualizer.plotter.pyqtgraph_viewer_canvas import PyQtGraphViewerCanvas
 from robot_log_visualizer.ui.grid_layout import place_in_grid
+from robot_log_visualizer.ui.theme import theme_colors
 from robot_log_visualizer.ui.ui_loader import load_ui
 
 
@@ -15,16 +17,37 @@ class PlotItem(QFrame):
         super().__init__(None)
         self.ui = load_ui("plot_tab.ui", self)
         self.canvas = PyQtGraphViewerCanvas(parent=self, period=period)
+        self.canvas.setPalette(QApplication.palette())
+        self.ui.horizontalLayout.setContentsMargins(8, 8, 8, 8)
         self.ui.plotLayout.addWidget(self.canvas)
-        self.set_highlighted(False)
+        self._highlighted = False
+        self._update_style()
 
     def set_signal_provider(self, signal_provider):
         self.canvas.set_signal_provider(signal_provider)
 
     def set_highlighted(self, highlighted):
-        # a transparent border keeps the plot size constant when the highlight moves
-        color = "#2a82da" if highlighted else "transparent"
-        self.setStyleSheet(f"QFrame#PlotTab {{ border: 2px solid {color}; }}")
+        self._highlighted = highlighted
+        self._update_style()
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if event.type() == QEvent.PaletteChange and hasattr(self, "_highlighted"):
+            self._update_style()
+
+    def _update_style(self):
+        colors = theme_colors(QApplication.palette())
+        # border plus margin is constant so that the plot does not move with the highlight
+        if self._highlighted:
+            border = f"border: 2px solid {colors['accent'].name()}; margin: 0px;"
+        else:
+            border = f"border: 1px solid {colors['border'].name()}; margin: 1px;"
+        style = (
+            f"QFrame#PlotTab {{ background: {colors['surface'].name()};"
+            f" {border} border-radius: 8px; }}"
+        )
+        if style != self.styleSheet():
+            self.setStyleSheet(style)
 
 
 class PlotGridTab(QWidget):
@@ -39,7 +62,7 @@ class PlotGridTab(QWidget):
         self._animated = False
         self._grid = QGridLayout(self)
         self._grid.setContentsMargins(0, 0, 0, 0)
-        self._grid.setSpacing(2)
+        self._grid.setSpacing(6)
 
         # plots hidden by shrinking the grid are kept, so that they are restored with their signals
         self.plot_items = []

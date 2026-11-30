@@ -1,0 +1,9 @@
+<!-- Copyright (C) 2026 Istituto Italiano di Tecnologia (IIT).
+     Copyright (C) 2026 Generative Bionics S.R.L.
+     Released under the BSD 3-Clause License. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24">
+  <g fill="none" stroke="#000" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3.5 18.5v-12a2 2 0 0 1 2-2h3.6l2 2.2h6.4a2 2 0 0 1 2 2v1.3"/>
+    <path d="M3.5 18.5 6 11.3a1.6 1.6 0 0 1 1.5-1.1h12.6a1 1 0 0 1 .95 1.3l-2.2 6.2a1.6 1.6 0 0 1-1.5 1.1H5a1.5 1.5 0 0 1-1.5-1.5z"/>
+  </g>
+</svg>

@@ -5,18 +5,17 @@
 
 import os
 import pathlib
+from importlib import metadata
 import re
 import sys
 # for logging
 from time import localtime, strftime
 
 import numpy as np
-import pyqtconsole.highlighter as hl
-from pyqtconsole.console import PythonConsole
 # QtPy abstraction
 from qtpy import QtWebEngineWidgets  # noqa: F401
 from qtpy import QtGui, QtWidgets
-from qtpy.QtCore import QMutex, QMutexLocker, Qt, QTimer, QUrl, Slot
+from qtpy.QtCore import QMutex, QMutexLocker, QSize, Qt, QTimer, QUrl, Slot
 from qtpy.QtWidgets import (QDialog, QDialogButtonBox, QFileDialog,
                             QHBoxLayout, QLineEdit, QToolButton,
                             QTreeWidgetItem, QVBoxLayout, QWidget)
@@ -33,7 +32,10 @@ from robot_log_visualizer.ui.grid_layout import (GridLayoutButton,
                                                  grid_layout_icon)
 from robot_log_visualizer.ui.image_item import ImageItem, ImageLayout
 from robot_log_visualizer.ui.plot_item import PlotGridTab
+from robot_log_visualizer.ui.tab_style import SideTabStyle
 from robot_log_visualizer.ui.text_logging import TextLoggingItem
+from robot_log_visualizer.ui.theme import (
+    ThemeController, is_dark, readable_color, window_stylesheet)
 # QtDesigner generated classes
 from robot_log_visualizer.ui.ui_loader import load_ui
 from robot_log_visualizer.ui.video_grid import VideoGridTab
@@ -137,11 +139,22 @@ class SetRobotModelDialog(QtWidgets.QDialog):
             self.ui.arrowScaling_lineEdit.setEnabled(True)
 
 
-class About(QtWidgets.QMainWindow):
-    def __init__(self):
-        # call QMainWindow constructor
-        super().__init__()
+class About(QtWidgets.QDialog):
+    def __init__(self, parent=None):
+        super().__init__(parent)
         self.ui = load_ui("about.ui", self)
+        icon = QtGui.QPixmap(str(pathlib.Path(__file__).parent / "misc" / "icon.png"))
+        self.ui.aboutIcon.setPixmap(
+            icon.scaled(72, 72, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+        )
+        try:
+            version = metadata.version("robot-log-visualizer")
+        except metadata.PackageNotFoundError:
+            version = "unknown"
+        self.ui.aboutVersion.setText(f"Version {version}")
+        # created before the window stylesheet that disables dialog button icons
+        self.ui.buttonBox.button(QDialogButtonBox.Close).setIcon(QtGui.QIcon())
+        self.setFixedWidth(480)
 
 
 def build_plot_title_box_dialog():
@@ -160,8 +173,16 @@ def build_plot_title_box_dialog():
 
 def get_icon(icon_name):
     icon = QtGui.QIcon()
+    pixmap = QtGui.QPixmap(str(pathlib.Path(__file__).parent / "misc" / icon_name))
+    if icon_name.endswith(".svg"):
+        painter = QtGui.QPainter(pixmap)
+        painter.setCompositionMode(QtGui.QPainter.CompositionMode_SourceIn)
+        painter.fillRect(
+            pixmap.rect(), QtWidgets.QApplication.palette().color(QtGui.QPalette.WindowText)
+        )
+        painter.end()
     icon.addPixmap(
-        QtGui.QPixmap(str(pathlib.Path(__file__).parent / "misc" / icon_name)),
+        pixmap,
         QtGui.QIcon.Normal,
         QtGui.QIcon.Off,
     )
@@ -186,38 +207,53 @@ class RobotViewerMainWindow(QtWidgets.QMainWindow):
         # set up the user interface
         self.ui = load_ui("visualizer.ui", self)
 
-        # Set all the icons
-        self.ui.startButton.setIcon(get_icon("play-outline.svg"))
-        self.ui.pauseButton.setIcon(get_icon("pause-outline.svg"))
-        self.ui.pauseButton.setIcon(get_icon("pause-outline.svg"))
-        self.ui.meshcatAndVideoTab.setTabIcon(
-            0, get_icon("game-controller-outline.svg")
-        )
-        self.ui.tabWidget.setTabIcon(0, get_icon("calendar-outline.svg"))
-        self.ui.tabWidget.setTabIcon(1, get_icon("terminal-outline.svg"))
-        self.ui.tabWidget.setTabIcon(2, get_icon("document-text-outline.svg"))
+        self._side_tab_styles = []
+        for tabs in (self.ui.meshcatAndVideoTab, self.ui.tabWidget):
+            bar = tabs.tabBar()
+            style = SideTabStyle()
+            style.setParent(bar)
+            self._side_tab_styles.append((bar, style))
+            bar.setIconSize(QSize(20, 20))
 
-        self.ui.actionQuit.setIcon(get_icon("close-circle-outline.svg"))
-        self.ui.actionQuit.setIcon(get_icon("close-circle-outline.svg"))
+        # Set all the icons
+        for button, label in (
+            (self.ui.startButton, "Play"),
+            (self.ui.pauseButton, "Pause"),
+            (self.ui.refreshButton, "Refresh metadata"),
+        ):
+            button.setToolTip(label)
+            button.setAccessibleName(label)
+        self.ui.meshcatAndVideoTab.setTabIcon(
+            0, get_icon("tab-3d.svg")
+        )
+        for index, (icon, label) in enumerate((
+            ("tab-text-log.svg", "Text logs"),
+            ("tab-app-log.svg", "Application log"),
+        )):
+            self.ui.tabWidget.setTabIcon(index, get_icon(icon))
+            self.ui.tabWidget.setTabToolTip(index, label)
+            self.ui.tabWidget.tabBar().setAccessibleTabName(index, label)
+        self.ui.meshcatAndVideoTab.setTabToolTip(0, "3D robot viewer")
+        self.ui.meshcatAndVideoTab.tabBar().setAccessibleTabName(0, "3D robot viewer")
 
         # Playback speed options
         self._speed_options = [0.25, 0.5, 1.0, 1.5, 2.0, 4.0]
         for s in self._speed_options:
             self.ui.speedComboBox.addItem(f"{s}x")
         self.ui.speedComboBox.setCurrentIndex(self._speed_options.index(1.0))
-        self.ui.actionOpen.setIcon(get_icon("folder-open-outline.svg"))
-        self.ui.actionSet_Robot_Model.setIcon(get_icon("body-outline.svg"))
         self.setWindowIcon(get_icon("icon.png"))
 
-        self.about = About()
+        self.about = About(self)
 
         self.signal_provider: SignalProvider = None
 
         self.meshcat_provider: MeshcatProvider = meshcat_provider
 
         self.tool_button = QToolButton()
+        self.tool_button.setObjectName("addPlotButton")
         self.tool_button.setText("+")
         self.tool_button.setToolTip("Add a plot tab")
+        self.tool_button.setAccessibleName("Add a plot tab")
         self.tool_button.clicked.connect(self.toolButton_on_click)
 
         # selector of the grid of plots shown in the current tab
@@ -324,29 +360,71 @@ class RobotViewerMainWindow(QtWidgets.QMainWindow):
 
         self.robot_state_path = RobotStatePath()
 
-        self.pyconsole = PythonConsole(
-            parent=self.ui.pythonWidget,
-            formats={
-                "keyword": hl.format("#204a87", "bold"),
-                "operator": hl.format("#ce5c00"),
-                # 'brace':      hl.format('#eeeeec'),
-                "defclass": hl.format("#000000", "bold"),
-                "string": hl.format("#8f5902"),
-                "string2": hl.format("#8f5902"),
-                "comment": hl.format("#8f5902", "italic"),
-                "self": hl.format("#000000", "italic"),
-                "numbers": hl.format("#0000cf"),
-                "inprompt": hl.format("#8f5902", "bold"),
-                "outprompt": hl.format("#8f5902", "bold"),
-            },
-        )
-        self.pyconsole.edit.setStyleSheet("font-size: 12px;")
-        self.ui.pythonWidgetLayout.addWidget(self.pyconsole)
-        self.pyconsole.eval_in_thread()
+        self.theme = ThemeController(QtWidgets.QApplication.instance(), self)
+        theme_menu = self.ui.menuEdit.addMenu("Theme")
+        self.theme_menu = theme_menu
+        theme_group = QtWidgets.QActionGroup(theme_menu)
+        self.theme_actions = {}
+        for mode, label in (("system", "System"), ("light", "Light"), ("dark", "Dark")):
+            action = theme_menu.addAction(label)
+            action.setCheckable(True)
+            action.setActionGroup(theme_group)
+            action.setChecked(mode == self.theme.mode)
+            action.triggered.connect(
+                lambda checked=False, mode=mode: self.theme.set_mode(mode)
+            )
+            self.theme_actions[mode] = action
+        self.theme.changed.connect(self._update_theme)
+        self._update_theme()
 
         # self.media_player = QMediaPlayer(None, QMediaPlayer.VideoSurface)
         # self.media_player.setVideoOutput(self.ui.webcamView)
         # self.media_loaded = False
+
+    def _update_theme(self):
+        dark = is_dark(self.theme.app.palette())
+        self.setStyleSheet(window_stylesheet(self.theme.app.palette()))
+        # Qt 5's stylesheet wrapper replaces an already-installed tab style.
+        for bar, style in self._side_tab_styles:
+            bar.setStyle(style)
+        for tab in self.plot_tabs:
+            for plot_item in tab.plot_items:
+                plot_item.canvas.setPalette(self.theme.app.palette())
+        self.text_logger.update_theme()
+        for button, name in (
+            (self.ui.startButton, "action-play.svg"),
+            (self.ui.pauseButton, "action-pause.svg"),
+            (self.ui.refreshButton, "action-refresh.svg"),
+            (self.ui.actionOpen, "action-open.svg"),
+            (self.ui.actionRealtime_Connect, "action-realtime.svg"),
+            (self.ui.actionQuit, "action-quit.svg"),
+            (self.ui.actionSet_Robot_Model, "action-options.svg"),
+            (self.theme_menu, "action-theme.svg"),
+            (self.ui.actionAbout, "action-about.svg"),
+        ):
+            button.setIcon(get_icon(name))
+        for button in self.ui.tabPlotWidget.findChildren(QToolButton, "plotTabCloseButton"):
+            button.setIcon(get_icon("action-close.svg"))
+        for index, name in enumerate(
+            ("tab-text-log.svg", "tab-app-log.svg")
+        ):
+            self.ui.tabWidget.setTabIcon(index, get_icon(name))
+        for index in range(self.ui.meshcatAndVideoTab.count()):
+            widget = self.ui.meshcatAndVideoTab.widget(index)
+            if widget is self.ui.meshcatTab:
+                icon = get_icon("tab-3d.svg")
+            elif widget is self.video_grid:
+                icon = grid_layout_icon(2, 2)
+            else:
+                icon = get_icon("tab-video.svg")
+            self.ui.meshcatAndVideoTab.setTabIcon(index, icon)
+        iterator = QtWidgets.QTreeWidgetItemIterator(self.ui.variableTreeWidget)
+        while iterator.value():
+            item = iterator.value()
+            color = item.data(0, Qt.UserRole + 1)
+            if color:
+                item.setForeground(0, QtGui.QBrush(readable_color(color, dark)))
+            iterator += 1
 
     @property
     def slider_pressed(self):
@@ -415,11 +493,46 @@ class RobotViewerMainWindow(QtWidgets.QMainWindow):
         )
         self.plot_tabs.append(plot_tab)
         self.ui.tabPlotWidget.addTab(plot_tab, "Plot")
+        self.__update_plot_tab_close_buttons()
 
-        if self.ui.tabPlotWidget.count() == 1:
-            self.ui.tabPlotWidget.setTabsClosable(False)
-        else:
-            self.ui.tabPlotWidget.setTabsClosable(True)
+    def __update_plot_tab_close_buttons(self):
+        """Show a close button on the plot tabs, unless only one tab is left.
+
+        The native close button ignores the stylesheet margins and touches the tab border,
+        hence the button is wrapped in a widget that keeps it away from the border.
+        """
+        bar = self.ui.tabPlotWidget.tabBar()
+        closable = bar.count() > 1
+        for index in range(bar.count()):
+            container = bar.tabButton(index, QtWidgets.QTabBar.RightSide)
+            if closable and container is None:
+                container = QWidget()
+                layout = QHBoxLayout(container)
+                layout.setContentsMargins(2, 0, 8, 0)
+                button = QToolButton(container)
+                button.setObjectName("plotTabCloseButton")
+                button.setToolTip("Close plot tab")
+                button.setAccessibleName("Close plot tab")
+                button.setIcon(get_icon("action-close.svg"))
+                button.setIconSize(QSize(12, 12))
+                button.setFixedSize(18, 18)
+                button.clicked.connect(
+                    lambda _checked=False, container=container: self.__close_plot_tab_of(
+                        container
+                    )
+                )
+                layout.addWidget(button)
+                bar.setTabButton(index, QtWidgets.QTabBar.RightSide, container)
+            elif not closable and container is not None:
+                bar.setTabButton(index, QtWidgets.QTabBar.RightSide, None)
+                container.deleteLater()
+
+    def __close_plot_tab_of(self, container):
+        bar = self.ui.tabPlotWidget.tabBar()
+        for index in range(bar.count()):
+            if bar.tabButton(index, QtWidgets.QTabBar.RightSide) is container:
+                self.plotTabCloseButton_on_click(index)
+                return
 
     def __current_plot_tab(self):
         index = self.ui.tabPlotWidget.currentIndex()
@@ -494,9 +607,8 @@ class RobotViewerMainWindow(QtWidgets.QMainWindow):
     def plotTabCloseButton_on_click(self, index):
         self.plot_tabs[index].quit_animation()
         del self.plot_tabs[index]
-        if self.ui.tabPlotWidget.count() == 1:
-            self.ui.tabPlotWidget.setTabsClosable(False)
         self.ui.tabPlotWidget.removeTab(index)
+        self.__update_plot_tab_close_buttons()
 
     def plotTabBar_on_doubleClick(self, index):
         dlg, plot_title = build_plot_title_box_dialog()
@@ -719,9 +831,6 @@ class RobotViewerMainWindow(QtWidgets.QMainWindow):
         for plot_tab in self.plot_tabs:
             plot_tab.quit_animation()
 
-        # stop the embedded Python console (it owns a QThread)
-        self.pyconsole.close()
-
         # gracefully stop worker threads before deleting widgets they use
         if self.signal_provider is not None:
             self.signal_provider.state = PeriodicThreadState.closed
@@ -914,9 +1023,6 @@ class RobotViewerMainWindow(QtWidgets.QMainWindow):
             )
             self.ui.yarpTextLogTreeWidget.insertTopLevelItems(0, [items])
 
-        # spawn the console
-        self.pyconsole.push_local_ns("data", self.signal_provider.data)
-
         self.ui.timeSlider.setMaximum(self.signal_size)
         self.ui.startButton.setEnabled(True)
         self.ui.timeSlider.setEnabled(True)
@@ -948,7 +1054,7 @@ class RobotViewerMainWindow(QtWidgets.QMainWindow):
                 )
             )
             self.ui.meshcatAndVideoTab.addTab(
-                self.video_items[-1], get_icon("videocam-outline.svg"), video_label
+                self.video_items[-1], get_icon("tab-video.svg"), video_label
             )
             videos.append((video_label, self.video_items[-1]))
             self.logger.write_to_log("Video '" + video_filename + "' opened.")
@@ -963,6 +1069,7 @@ class RobotViewerMainWindow(QtWidgets.QMainWindow):
         self.ui.actionRealtime_Connect.setEnabled(False)
 
         self.dataset_loaded = True
+        self.setWindowTitle(f"{pathlib.Path(file_name).name} — Robot Log Visualizer")
 
         # write something in the log
         self.logger.write_to_log("File '" + file_name + "' opened.")
@@ -1284,7 +1391,10 @@ class RobotViewerMainWindow(QtWidgets.QMainWindow):
         ):
             color = next(self.visualized_3d_points_colors_palette)
 
-            item.setForeground(0, QtGui.QBrush(QtGui.QColor(color.as_hex())))
+            item.setData(0, Qt.UserRole + 1, color.as_hex())
+            item.setForeground(
+                0, QtGui.QBrush(readable_color(color.as_hex(), is_dark(self.palette())))
+            )
 
             if action.text() == add_3d_point_str:
                 self.meshcat_provider.register_3d_point(
@@ -1317,19 +1427,22 @@ class RobotViewerMainWindow(QtWidgets.QMainWindow):
             self.meshcat_provider.unregister_3d_point(item_key)
             self.signal_provider.unregister_3d_point(item_key)
             self.visualized_3d_points.remove(item_key)
-            item.setForeground(0, QtGui.QBrush(QtGui.QColor(0, 0, 0)))
+            item.setData(0, Qt.UserRole + 1, None)
+            item.setForeground(0, QtGui.QBrush())
 
         if action.text() == remove_3d_trajectory_str:
             self.meshcat_provider.unregister_3d_trajectory(item_key)
             self.signal_provider.unregister_3d_trajectory(item_key)
             self.visualized_3d_trajectories.remove(item_key)
-            item.setForeground(0, QtGui.QBrush(QtGui.QColor(0, 0, 0)))
+            item.setData(0, Qt.UserRole + 1, None)
+            item.setForeground(0, QtGui.QBrush())
 
         if action.text() == remove_3d_arrow_str:
             self.meshcat_provider.unregister_3d_arrow(item_key)
             self.signal_provider.unregister_3d_arrow(item_key)
             self.visualized_3d_arrows.remove(item_key)
-            item.setForeground(0, QtGui.QBrush(QtGui.QColor(0, 0, 0)))
+            item.setData(0, Qt.UserRole + 1, None)
+            item.setForeground(0, QtGui.QBrush())
 
         if (
             use_as_base_orientation_str in action.text()
@@ -1408,7 +1521,7 @@ class RobotViewerMainWindow(QtWidgets.QMainWindow):
         label = "/".join(item_path[-3:])
         self.__add_to_video_grid([(label, image_item)])
         tab_index = self.ui.meshcatAndVideoTab.addTab(
-            image_item, get_icon("videocam-outline.svg"), label
+            image_item, get_icon("tab-video.svg"), label
         )
         self.ui.meshcatAndVideoTab.setTabToolTip(tab_index, item_key)
         self.ui.meshcatAndVideoTab.setCurrentIndex(tab_index)
@@ -1454,7 +1567,7 @@ class RobotViewerMainWindow(QtWidgets.QMainWindow):
         else:
             # Highlighted state - use a bright color to draw attention
             self.ui.refreshButton.setStyleSheet(
-                "QPushButton { background-color: #4CAF50; border: 2px solid #45a049; }"
+                "QPushButton { background-color: #4CAF50; color: #111111; border: 2px solid #45a049; }"
             )
         self.refresh_button_blink_state = not self.refresh_button_blink_state
 

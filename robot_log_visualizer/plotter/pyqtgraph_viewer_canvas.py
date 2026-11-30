@@ -1,4 +1,5 @@
 # Copyright (C) 2025 Istituto Italiano di Tecnologia (IIT). All rights reserved.
+# Copyright (C) 2026 Generative Bionics S.R.L. All rights reserved.
 # This software may be modified and distributed under the terms of the
 # Released under the terms of the BSD 3-Clause License
 
@@ -8,12 +9,13 @@ from typing import Dict, Iterable, Sequence, Tuple
 
 import numpy as np
 import pyqtgraph as pg  # type: ignore
-from qtpy import QtCore, QtWidgets  # type: ignore
+from qtpy import QtCore, QtGui, QtWidgets  # type: ignore
 
 # --- Global pyqtgraph performance tuning ---
 pg.setConfigOptions(antialias=False, useOpenGL=True)
 
 from robot_log_visualizer.signal_provider.signal_provider import ProviderType
+from robot_log_visualizer.ui.theme import is_dark, readable_color, theme_colors
 from robot_log_visualizer.utils.utils import ColorPalette
 
 # ------------------------------------------------------------------------
@@ -61,14 +63,17 @@ class PyQtGraphViewerCanvas(QtWidgets.QWidget):
 
         # data structures
         self._curves: Dict[str, pg.PlotDataItem] = {}
+        self._curve_colors = {}
         self._curve_fulldata: Dict[str, tuple] = {}  # key -> (x, y) full-res
         self._annotations: Dict[Point, pg.TextItem] = {}
         self._markers: Dict[Point, pg.ScatterPlotItem] = {}
+        self._marker_colors = {}
         self._palette: Iterable = ColorPalette()
 
         # UI set‑up
         self._init_ui()
         self._connect_signals()
+        self._update_theme()
 
     # -------------------------------------------------------------#
     # Public API (called from the outside)                         #
@@ -108,6 +113,7 @@ class PyQtGraphViewerCanvas(QtWidgets.QWidget):
 
         self._add_missing_curves(paths, legends)
         self._remove_obsolete_curves(paths)
+        self._plot.plotItem.legend.setVisible(bool(self._curves))
 
         # Set the X axis range based on the provider type
         if self._signal_provider.provider_type == ProviderType.REALTIME:
@@ -151,13 +157,53 @@ class PyQtGraphViewerCanvas(QtWidgets.QWidget):
         self._range_change_timer.stop()
         super().closeEvent(event)
 
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if event.type() == QtCore.QEvent.PaletteChange and hasattr(self, "_vline"):
+            self._update_theme()
+
+    def _update_theme(self):
+        palette = self.palette()
+        dark = is_dark(palette)
+        background = palette.color(QtGui.QPalette.Base)
+        text = palette.color(QtGui.QPalette.Text)
+        self._plot.setBackground(background)
+        colors = theme_colors(palette)
+        label_style = {"color": colors["muted"].name(), "font-size": "10pt"}
+        self._plot.setLabel("bottom", "Time [s]", **label_style)
+        self._plot.setLabel("left", "Value", **label_style)
+        for name in ("bottom", "left"):
+            axis = self._plot.getAxis(name)
+            axis.setPen(pg.mkPen(colors["strong_border"]))
+            axis.setTextPen(pg.mkPen(text))
+        legend = self._plot.plotItem.legend
+        legend.setLabelTextColor(text)
+        for _, label in legend.items:
+            label.setText(label.text)
+        legend_background = QtGui.QColor(background)
+        legend_background.setAlpha(220)
+        legend.setBrush(pg.mkBrush(legend_background))
+        legend.setPen(pg.mkPen(colors["border"]))
+        self._vline.setPen(pg.mkPen(colors["accent"], width=1.5))
+        for key, curve in self._curves.items():
+            curve.setPen(
+                pg.mkPen(readable_color(self._curve_colors[key], dark, background), width=2)
+            )
+        for point, marker in self._markers.items():
+            marker.setPen(pg.mkPen(text))
+            marker.setBrush(
+                pg.mkBrush(readable_color(self._marker_colors[point], dark, background))
+            )
+
     # -------------------------------------------------------------#
     # Internal helpers                                            #
     # -------------------------------------------------------------#
     def _init_ui(self) -> None:
         """Create all Qt widgets and lay them out."""
         self._layout = QtWidgets.QVBoxLayout(self)
-        self._plot: pg.PlotWidget = pg.PlotWidget(background="w")
+        self._layout.setContentsMargins(0, 0, 0, 0)
+        self._plot: pg.PlotWidget = pg.PlotWidget()
+        self._plot.setFrameShape(QtWidgets.QFrame.NoFrame)
         self._layout.addWidget(self._plot)
 
         # --- Performance: only render points visible in the current
@@ -165,16 +211,15 @@ class PyQtGraphViewerCanvas(QtWidgets.QWidget):
         self._plot.setClipToView(True)
         self._plot.setDownsampling(mode="peak")
 
-        label_style = {"color": "#000000", "font-size": "12pt"}
-        self._plot.setLabel("bottom", "Time [s]", **label_style)
-        self._plot.setLabel("left", "Value", **label_style)
-        self._plot.showGrid(x=True, y=True)
+        for name in ("bottom", "left"):
+            axis = self._plot.getAxis(name)
+            axis.setStyle(maxTickLevel=0, tickLength=-4)
+            axis.enableAutoSIPrefix(False)
+        self._plot.showGrid(x=True, y=True, alpha=0.2)
 
-        self._plot.addLegend(
-            offset=(10, 10), labelTextSize="12pt", brush=(255, 255, 255, 150)
-        )
-        self._plot.plotItem.legend.setParentItem(self._plot.plotItem)
-        self._plot.plotItem.legend.anchor((0, 0), (0, 0))
+        self._plot.addLegend(offset=(10, 10), labelTextSize="10pt")
+        # an empty legend would be drawn as a small empty box
+        self._plot.plotItem.legend.setVisible(False)
 
         # Vertical line that follows *current_time*
         self._vline = pg.InfiniteLine(angle=90, movable=False, pen=pg.mkPen("#555555"))
@@ -236,7 +281,15 @@ class PyQtGraphViewerCanvas(QtWidgets.QWidget):
 
             x = data["timestamps"] - self._signal_provider.initial_time
             palette_color = next(self._palette)
-            pen = pg.mkPen(palette_color.as_hex(), width=2)
+            self._curve_colors[key] = palette_color.as_hex()
+            pen = pg.mkPen(
+                readable_color(
+                    palette_color.as_hex(),
+                    is_dark(self.palette()),
+                    self.palette().color(QtGui.QPalette.Base),
+                ),
+                width=2,
+            )
 
             # Pre-downsample for fast rendering (207k → ~4000 points)
             x_ds, y_ds = self._downsample_peak(x, y)
@@ -260,6 +313,7 @@ class PyQtGraphViewerCanvas(QtWidgets.QWidget):
         valid = {"/".join(p) for p in paths}
         for key in [k for k in self._curves if k not in valid]:
             self._plot.removeItem(self._curves.pop(key))
+            self._curve_colors.pop(key)
             self._curve_fulldata.pop(key, None)
 
     @staticmethod
@@ -349,7 +403,8 @@ class PyQtGraphViewerCanvas(QtWidgets.QWidget):
         min_dist_sq = np.inf
         nearest_curve: pg.PlotDataItem | None = None
 
-        for curve in self._curves.values():
+        nearest_key = None
+        for key, curve in self._curves.items():
             xs, ys = curve.getData()
             d2 = (xs - mx) ** 2 + (ys - my) ** 2  # squared distance
             idx = int(np.argmin(d2))
@@ -357,6 +412,7 @@ class PyQtGraphViewerCanvas(QtWidgets.QWidget):
                 min_dist_sq = cur_d2
                 candidate = (float(xs[idx]), float(ys[idx]))
                 nearest_curve = curve
+                nearest_key = key
 
         if candidate is None:
             return
@@ -374,10 +430,12 @@ class PyQtGraphViewerCanvas(QtWidgets.QWidget):
         if candidate in self._annotations:
             self._deselect(candidate)
         else:
-            assert nearest_curve is not None  # mypy‑friendly
-            self._select(candidate, nearest_curve.opts["pen"])
+            assert nearest_curve is not None and nearest_key is not None
+            self._select(
+                candidate, nearest_curve.opts["pen"], self._curve_colors[nearest_key]
+            )
 
-    def _select(self, pt: Point, pen: pg.QtGui.QPen) -> None:
+    def _select(self, pt: Point, pen: pg.QtGui.QPen, original_color: str) -> None:
         """Add label + circle marker on *pt*."""
         x_span = np.diff(self._plot.viewRange()[0])[0]
         y_span = np.diff(self._plot.viewRange()[1])[0]
@@ -403,16 +461,18 @@ class PyQtGraphViewerCanvas(QtWidgets.QWidget):
             [pt[1]],
             symbol="o",
             size=self._marker_size,
-            pen=pg.mkPen("#000000"),
+            pen=pg.mkPen(self.palette().color(QtGui.QPalette.Text)),
             brush=pg.mkBrush(qcol.red(), qcol.green(), qcol.blue(), 255),
         )
         self._plot.addItem(marker)
         self._markers[pt] = marker
+        self._marker_colors[pt] = original_color
 
     def _deselect(self, pt: Point) -> None:
         """Remove annotation + marker on *pt*."""
         self._plot.removeItem(self._annotations.pop(pt))
         self._plot.removeItem(self._markers.pop(pt))
+        self._marker_colors.pop(pt)
 
     def clear_selections(self) -> None:  # noqa: D401
         """Remove **all** annotations and markers."""
@@ -420,3 +480,4 @@ class PyQtGraphViewerCanvas(QtWidgets.QWidget):
             self._plot.removeItem(item)
         self._annotations.clear()
         self._markers.clear()
+        self._marker_colors.clear()
