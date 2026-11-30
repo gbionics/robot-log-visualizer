@@ -108,3 +108,6 @@ QT_API = "pyqt5"
 default = []
 pyqt5 = ["pyqt5"]
 
+[tool.pixi.target.linux-64.dependencies]
+qadwaitadecorations = "*"
+
