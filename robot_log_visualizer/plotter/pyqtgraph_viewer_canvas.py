@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import weakref
 from typing import Dict, Iterable, Sequence, Tuple
 
 import numpy as np
@@ -24,6 +25,40 @@ from robot_log_visualizer.utils.utils import ColorPalette
 Path = Sequence[str]
 Legend = Sequence[str]
 Point = Tuple[float, float]
+
+
+class TimeAxisLink(QtCore.QObject):
+    """Show the same time range in all the plots: zooming or panning one plot moves all."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._canvases = weakref.WeakSet()
+        self._updating = False
+        #: time range shown by the plots, None until a plot shows a log
+        self.range = None
+
+    def add(self, canvas) -> None:
+        self._canvases.add(canvas)
+        if self.range is not None:
+            canvas.set_time_range(*self.range)
+
+    def remove(self, canvas) -> None:
+        self._canvases.discard(canvas)
+
+    def reset(self) -> None:
+        self.range = None
+
+    def range_changed(self, source, x_min: float, x_max: float) -> None:
+        if self._updating:
+            return
+        self.range = (x_min, x_max)
+        self._updating = True
+        try:
+            for canvas in list(self._canvases):
+                if canvas is not source:
+                    canvas.set_time_range(x_min, x_max)
+        finally:
+            self._updating = False
 
 
 class PyQtGraphViewerCanvas(QtWidgets.QWidget):
@@ -69,6 +104,7 @@ class PyQtGraphViewerCanvas(QtWidgets.QWidget):
         self._markers: Dict[Point, pg.ScatterPlotItem] = {}
         self._marker_colors = {}
         self._palette: Iterable = ColorPalette()
+        self._time_link = None
 
         # UI set‑up
         self._init_ui()
@@ -123,12 +159,34 @@ class PyQtGraphViewerCanvas(QtWidgets.QWidget):
             self._plot.plotItem.vb.setMouseEnabled(x=False, y=True)
             # For real-time data enable autoscaling of Y axis
             self._plot.plotItem.vb.enableAutoRange(axis=pg.ViewBox.YAxis, enable=True)
+        elif self._time_link is not None and self._time_link.range is not None:
+            # keep the time range the user is looking at in the other plots
+            self.set_time_range(*self._time_link.range)
         else:
-            # Default behavior
             self._plot.setXRange(
                 0.0,
                 self._signal_provider.end_time - self._signal_provider.initial_time,
             )
+
+    def set_time_link(self, time_link) -> None:
+        """Share the time range with the other plots of the link."""
+        if self._time_link is not None:
+            self._time_link.remove(self)
+        self._time_link = time_link
+        if time_link is not None:
+            time_link.add(self)
+
+    def set_time_range(self, x_min: float, x_max: float) -> None:
+        self._plot.setXRange(x_min, x_max, padding=0)
+
+    def _on_x_range_changed(self, _view, x_range) -> None:
+        self._range_change_timer.start()
+        realtime = (
+            self._signal_provider is not None
+            and self._signal_provider.provider_type == ProviderType.REALTIME
+        )
+        if self._time_link is not None and not realtime:
+            self._time_link.range_changed(self, *x_range)
 
     # The following trio is wired to whoever controls the replay/stream
     def pause_animation(self) -> None:  # noqa: D401
@@ -142,6 +200,7 @@ class PyQtGraphViewerCanvas(QtWidgets.QWidget):
     def quit_animation(self) -> None:  # noqa: D401
         """Permanently stop the animation (e.g. when closing the tab)."""
         self._timer.stop()
+        self.set_time_link(None)
     def update_vline_value(self, value: float) -> None:
         """Directly set the vline position (called from update_index)."""
         if value == getattr(self, '_last_vline_val', None):
@@ -239,7 +298,7 @@ class PyQtGraphViewerCanvas(QtWidgets.QWidget):
     def _connect_signals(self) -> None:
         """Wire Qt / pyqtgraph signals to slots."""
         self._plot.scene().sigMouseClicked.connect(self._on_mouse_click)
-        self._plot.sigXRangeChanged.connect(lambda *_: self._range_change_timer.start())
+        self._plot.sigXRangeChanged.connect(self._on_x_range_changed)
 
     def _refresh_curves_for_viewport(self) -> None:
         """Resample all curves to the resolution of the current visible x window."""

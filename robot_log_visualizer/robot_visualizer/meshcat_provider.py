@@ -38,49 +38,48 @@ class MeshcatProvider(QThread):
 
     @property
     def state(self):
-        locker = QMutexLocker(self.state_lock)
-        value = self._state
-        return value
+        with QMutexLocker(self.state_lock):
+            return self._state
 
     @state.setter
     def state(self, new_state: PeriodicThreadState):
-        locker = QMutexLocker(self.state_lock)
-        self._state = new_state
+        with QMutexLocker(self.state_lock):
+            self._state = new_state
 
     def register_3d_point(self, point_path, color):
         radius = 0.02
-        locker = QMutexLocker(self.meshcat_visualizer_mutex)
-        self._registered_3d_points.add(point_path)
-        self._meshcat_visualizer.load_sphere(
-            radius=radius, color=color, shape_name=point_path
-        )
+        with QMutexLocker(self.meshcat_visualizer_mutex):
+            self._registered_3d_points.add(point_path)
+            self._meshcat_visualizer.load_sphere(
+                radius=radius, color=color, shape_name=point_path
+            )
 
     def register_3d_arrow(self, arrow_path, color):
         radius = 0.02
-        locker = QMutexLocker(self.meshcat_visualizer_mutex)
-        self._register_3d_arrow.add(arrow_path)
-        self._meshcat_visualizer.load_arrow(
-            radius=radius, color=color, shape_name=arrow_path
-        )
+        with QMutexLocker(self.meshcat_visualizer_mutex):
+            self._register_3d_arrow.add(arrow_path)
+            self._meshcat_visualizer.load_arrow(
+                radius=radius, color=color, shape_name=arrow_path
+            )
 
     def register_3d_trajectory(self, trajectory_path, color):
-        locker = QMutexLocker(self.meshcat_visualizer_mutex)
-        self._registered_3d_trajectories[trajectory_path] = (False, color)
+        with QMutexLocker(self.meshcat_visualizer_mutex):
+            self._registered_3d_trajectories[trajectory_path] = (False, color)
 
     def unregister_3d_point(self, point_path):
-        locker = QMutexLocker(self.meshcat_visualizer_mutex)
-        self._registered_3d_points.remove(point_path)
-        self._meshcat_visualizer.delete(shape_name=point_path)
+        with QMutexLocker(self.meshcat_visualizer_mutex):
+            self._registered_3d_points.remove(point_path)
+            self._meshcat_visualizer.delete(shape_name=point_path)
 
     def unregister_3d_trajectory(self, trajectory_path):
-        locker = QMutexLocker(self.meshcat_visualizer_mutex)
-        self._registered_3d_trajectories.pop(trajectory_path, None)
-        self._meshcat_visualizer.delete(shape_name=trajectory_path)
+        with QMutexLocker(self.meshcat_visualizer_mutex):
+            self._registered_3d_trajectories.pop(trajectory_path, None)
+            self._meshcat_visualizer.delete(shape_name=trajectory_path)
 
     def unregister_3d_arrow(self, arrow_path):
-        locker = QMutexLocker(self.meshcat_visualizer_mutex)
-        self._register_3d_arrow.remove(arrow_path)
-        self._meshcat_visualizer.delete(shape_name=arrow_path)
+        with QMutexLocker(self.meshcat_visualizer_mutex):
+            self._register_3d_arrow.remove(arrow_path)
+            self._meshcat_visualizer.delete(shape_name=arrow_path)
 
     def set_signal_provider(self, signal_provider):
         self._signal_provider = signal_provider

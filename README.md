@@ -74,12 +74,42 @@ robot-log-visualizer
 
 ## 🏃 Usage
 
-Once you have installed the `robot-log-visualizer` you can run it from the terminal.
+Once you have installed the `robot-log-visualizer` you can run it from the terminal, optionally
+passing the log to open:
+
+```console
+robot-log-visualizer my_log.mat
+```
 
 [robot-log-visualizer.webm](https://github.com/gbionics/robot-log-visualizer/assets/16744101/3fd5c516-da17-4efa-b83b-392b5ce1383b)
 
-You can navigate the dataset thanks to the slider or by pressing `Ctrl-f` and `Ctrl-b` to move
-forward and backward.
+Large logs are read in the background: the progress is shown in a dialog, and the opening can be
+cancelled.
+
+Type in the search box above the variables to show only the signals whose name or path contains the
+text, e.g. `chest_imu` or `chest_imu/a_x`.
+
+All the plots show the same time range: zooming or panning the time axis of a plot does the same
+on the other plots.
+
+The panel below the plots has two tabs:
+
+- **Text logs** shows the messages logged by the robot. Select a source on the left, then search
+  the messages, show or hide each level, and copy the selected messages (`Ctrl+C` or right click).
+  The message at the current time is highlighted and, with **Follow playback**, kept visible. Double
+  click a message to move the log to its time.
+- **Application log** shows the messages of the visualizer, e.g. the opened files and the errors.
+  The debug messages are hidden by default.
+
+You can navigate the dataset with the slider, or with the keyboard (see the **Playback** menu):
+
+| Shortcut | Action |
+|:---|:---|
+| `Space` | Play / pause |
+| `Ctrl+F` / `Ctrl+B` | Next / previous sample |
+| `Shift+Right` / `Shift+Left` | Forward / back 1 s |
+| `Ctrl+Shift+Right` / `Ctrl+Shift+Left` | Forward / back 10 s |
+| `Ctrl+Home` / `Ctrl+End` | Go to the start / end of the log |
 
 ### Appearance
 
@@ -116,6 +146,25 @@ When a `.mat` file is opened, the videos saved by the logger in the same folder 
 - **Images streamed as signals.** An image streamed as a numerical vector by an exogenous application (e.g., the scaled depth image seen by a policy, streamed with a `VectorsCollectionServer`) can be displayed as an image: right click on the signal in the variables tree and select `Render as image`. The option is available if the name of the signal contains `image` or `img`, and either its elements are named `r<row>_c<col>` (the size of the image is obtained from the names), or the number of elements is a perfect square (a square image stored row by row is assumed). The values are displayed with the same colormap of the depth videos, in the range `0` to `1` enlarged to include the minimum and maximum values of the signal, and `0` is displayed in black. This works both with `.mat` files and in real-time mode.
 
 See the [visualization section of the format specification](https://github.com/gbionics/bipedal-locomotion-framework/blob/master/devices/YarpRobotLoggerDevice/docs/log-format/v0.1.0.md#visualization-with-robot-log-visualizer) for the details.
+
+## 🛠️ Development
+
+The application is organized in layers, the lower ones do not depend on the GUI:
+
+| Package | Content |
+|:---|:---|
+| `robot_log_visualizer/signal_provider` | Data layer: reading the `.mat` logs (`matfile_signal_provider.py`) and the real-time stream (`realtime_signal_provider.py`), with the common `SignalProvider` thread that moves the current time; background loading of the logs (`log_loader.py`) and the videos saved next to them (`log_videos.py`). |
+| `robot_log_visualizer/robot_visualizer` | 3D view of the robot with Meshcat (`meshcat_provider.py`). |
+| `robot_log_visualizer/plotter` | Plot of the signals with pyqtgraph, and the time range shared by the plots. |
+| `robot_log_visualizer/ui` | Widgets. `main_window.py` creates them and connects them to the providers; each part of the window has its own module, e.g. `signal_tree.py` (tree and search of the signals), `signal_menu.py` (context menu of the signals), `log_view.py` (text and application logs), `video_item.py` and `video_grid.py` (videos), `theme.py` (light and dark themes), `dialogs.py`. The layouts are the Qt Designer files in `ui/misc`, with the icons. |
+
+Run the tests with `pixi run test` (PySide6) and `pixi run -e pyqt5 test` (PyQt5). The GUI tests
+in `tests/gui` run without a display, in a child process that isolates native Qt crashes; to run
+some of them directly, e.g. while developing, set `ROBOT_LOG_VISUALIZER_GUI_TESTS=1`:
+
+```console
+ROBOT_LOG_VISUALIZER_GUI_TESTS=1 pixi run python -m pytest tests/gui/test_logs.py
+```
 
 ##  🐛 Bug reports and support
 All types of [issues](https://github.com/gbionics/robot-log-visualizer/issues/new) are welcome.

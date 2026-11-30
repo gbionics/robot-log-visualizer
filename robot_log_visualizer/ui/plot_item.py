@@ -13,10 +13,11 @@ from robot_log_visualizer.ui.ui_loader import load_ui
 
 
 class PlotItem(QFrame):
-    def __init__(self, period):
+    def __init__(self, period, time_link=None):
         super().__init__(None)
         self.ui = load_ui("plot_tab.ui", self)
         self.canvas = PyQtGraphViewerCanvas(parent=self, period=period)
+        self.canvas.set_time_link(time_link)
         self.canvas.setPalette(QApplication.palette())
         self.ui.horizontalLayout.setContentsMargins(8, 8, 8, 8)
         self.ui.plotLayout.addWidget(self.canvas)
@@ -55,9 +56,10 @@ class PlotGridTab(QWidget):
 
     active_plot_changed = Signal(object)
 
-    def __init__(self, period, signal_provider=None):
+    def __init__(self, period, signal_provider=None, time_link=None):
         super().__init__(None)
         self._period = period
+        self._time_link = time_link
         self._signal_provider = signal_provider
         self._animated = False
         self._grid = QGridLayout(self)
@@ -82,7 +84,7 @@ class PlotGridTab(QWidget):
 
     def set_shape(self, rows, cols):
         while len(self.plot_items) < rows * cols:
-            plot_item = PlotItem(period=self._period)
+            plot_item = PlotItem(period=self._period, time_link=self._time_link)
             plot_item.setParent(self)
             plot_item.set_signal_provider(self._signal_provider)
             plot_item.canvas.sig_clicked.connect(

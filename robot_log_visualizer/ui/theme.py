@@ -184,21 +184,45 @@ def window_stylesheet(palette):
         QScrollBar::add-page, QScrollBar::sub-page {{ background: none; }}
 
         QTreeWidget#variableTreeWidget, QTreeWidget#yarpTextLogTreeWidget,
-        QTableWidget#yarpTextLogTableWidget, QScrollArea#logScrollArea {{
+        QTableView#logTable, QLabel#logPlaceholder {{
             background: {surface};
             border: 1px solid {border};
             border-radius: 8px;
             padding: 4px;
         }}
-        QScrollArea#logScrollArea > QWidget > QWidget {{ background: {surface}; }}
-        QTreeWidget#variableTreeWidget:focus, QTreeWidget#yarpTextLogTreeWidget:focus {{
+        QTreeWidget#variableTreeWidget:focus, QTreeWidget#yarpTextLogTreeWidget:focus,
+        QTableView#logTable:focus {{
             border-color: {accent};
         }}
+        QTableView#logTable {{
+            gridline-color: transparent;
+            outline: none;
+            selection-background-color: {accent};
+            selection-color: {accent_text};
+        }}
+        QTableView#logTable::item {{ padding: 0 6px; border: none; }}
+        QLabel#logPlaceholder {{ color: {muted}; padding: 24px; }}
+        QToolButton#logLevelButton, QToolButton#logActionButton {{
+            background: transparent;
+            border: 1px solid {border};
+            border-radius: 6px;
+            min-height: 24px;
+            padding: 0 9px;
+            color: {muted};
+        }}
+        QToolButton#logActionButton {{ color: {text}; }}
+        QToolButton#logLevelButton:hover, QToolButton#logActionButton:hover {{
+            background: {hover};
+        }}
+        QToolButton#logLevelButton:checked, QToolButton#logActionButton:checked {{
+            background: {surface};
+            border-color: {strong_border};
+            color: {text};
+        }}
+        QToolButton#logActionButton:disabled {{ color: {muted}; }}
         QTreeWidget::item {{ padding: 3px 2px; border-radius: 5px; }}
         QTreeWidget::item:hover:!selected {{ background: {hover}; }}
         QTreeWidget::item:selected {{ background: {accent}; color: {accent_text}; }}
-        QTableWidget#yarpTextLogTableWidget {{ gridline-color: transparent; }}
-        QTableWidget::item {{ padding: 3px 6px; }}
         QHeaderView::section {{
             background: {surface};
             color: {muted};
@@ -290,7 +314,7 @@ def window_stylesheet(palette):
             border-color: {accent};
         }}
 
-        QLabel#timeLabel {{ font-weight: 600; min-width: 56px; }}
+        QLabel#timeLabel {{ font-weight: 600; }}
 
         QSlider#timeSlider {{ min-height: 24px; }}
         QSlider#timeSlider::groove:horizontal {{

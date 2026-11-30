@@ -2,7 +2,9 @@
 # This software may be modified and distributed under the terms of the
 # Released under the terms of the BSD 3-Clause License
 
+import re
 import time
+
 import h5py
 import numpy as np
 from robot_log_visualizer.signal_provider.signal_provider import (
@@ -15,10 +17,36 @@ from robot_log_visualizer.utils.utils import PeriodicThreadState
 # format version of the logs that do not store the version
 LEGACY_LOG_FORMAT_VERSION = "0.0.1"
 
+# first log format storing the robot model as a resolve-robotics-uri, see
+# https://github.com/gbionics/bipedal-locomotion-framework/blob/master/devices/YarpRobotLoggerDevice/docs/log-format/README.md
+MIN_ROBOT_MODEL_URI_VERSION = (0, 1, 0)
+
+
+def parse_version(version):
+    """Return the (major, minor, patch) tuple of a log format version, None if not valid."""
+    match = re.match(r"^v?(\d+)\.(\d+)\.(\d+)", version)
+    return tuple(int(v) for v in match.groups()) if match else None
+
+
+def _matlab_string(dataset):
+    """Text of a MATLAB char array, stored as a column of character codes.
+
+    The dataset is read at once: iterating over its rows reads one character at a time, which is
+    slow, especially in a worker thread that has to wait for the GUI thread at every read.
+    """
+    return "".join(map(chr, dataset[()][:, 0]))
+
+
+class LoadCancelled(Exception):
+    """Raised by the progress callback of MatfileSignalProvider.open to stop loading."""
+
 
 class MatfileSignalProvider(SignalProvider):
     def __init__(self, period: float, signal_root_name: str):
         super().__init__(period, signal_root_name, ProviderType.OFFLINE)
+        self._progress = None
+        self._progress_done = 0
+        self._progress_total = 0
 
     def __len__(self):
         return len(self.timestamps)
@@ -28,7 +56,7 @@ class MatfileSignalProvider(SignalProvider):
         for key, value in file_object.items():
             if not isinstance(value, h5py._hl.group.Group):
                 continue
-            if key == "#refs#":
+            if key in ("#refs#", "#subsystem#"):
                 continue
             if "data" in value.keys():
                 data[key] = {}
@@ -44,13 +72,13 @@ class MatfileSignalProvider(SignalProvider):
                     data[key]["data"] = [
                         (
                             TextLoggingMsg(
-                                text="".join(chr(c[0]) for c in value[text[0]]),
-                                level="".join(chr(c[0]) for c in value[level[0]]),
+                                text=_matlab_string(value[text[0]]),
+                                level=_matlab_string(value[level[0]]),
                             )
                             if len(value[text[0]].shape) == 2
                             else TextLoggingMsg(
                                 text="",
-                                level="".join(chr(c[0]) for c in value[level[0]]),
+                                level=_matlab_string(value[level[0]]),
                             )
                         )
                         for text, level in zip(text_ref, level_ref)
@@ -60,8 +88,8 @@ class MatfileSignalProvider(SignalProvider):
                 else:
                     data[key]["data"] = [
                         TextLoggingMsg(
-                            text="".join(chr(c[0]) for c in value[text]),
-                            level="".join(chr(c[0]) for c in value[level]),
+                            text=_matlab_string(value[text]),
+                            level=_matlab_string(value[level]),
                         )
                         for text, level in zip(text_ref[0], level_ref[0])
                     ]
@@ -80,14 +108,14 @@ class MatfileSignalProvider(SignalProvider):
         for key, value in file_object.items():
             if not isinstance(value, h5py._hl.group.Group):
                 continue
-            if key == "#refs#":
-                continue
-            if key == "log":
+            if key in ("#refs#", "#subsystem#", "log"):
                 continue
             if "data" in value.keys():
+                self._report_progress()
                 data[key] = {}
-                data[key]["data"] = np.squeeze(np.array(value["data"]))
-                raw_ts = np.squeeze(np.array(value["timestamps"]))
+                # a signal with one sample is squeezed to a scalar
+                data[key]["data"] = np.atleast_1d(np.squeeze(np.array(value["data"])))
+                raw_ts = np.atleast_1d(np.squeeze(np.array(value["timestamps"])))
 
                 # Deduplicate: reuse an existing identical timestamp array
                 ts_key = (len(raw_ts), raw_ts[0], raw_ts[-1])
@@ -110,8 +138,7 @@ class MatfileSignalProvider(SignalProvider):
                 if "elements_names" in value.keys():
                     elements_names_ref = value["elements_names"]
                     data[key]["elements_names"] = [
-                        "".join(chr(c[0]) for c in value[ref])
-                        for ref in elements_names_ref[0]
+                        _matlab_string(value[ref]) for ref in elements_names_ref[0]
                     ]
 
             else:
@@ -119,8 +146,37 @@ class MatfileSignalProvider(SignalProvider):
 
         return data
 
-    def open(self, source: str) -> bool:
+    @classmethod
+    def _count_signals(cls, file_object):
+        count = 0
+        for key, value in file_object.items():
+            if not isinstance(value, h5py._hl.group.Group) or key in ("#refs#", "#subsystem#", "log"):
+                continue
+            count += 1 if "data" in value.keys() else cls._count_signals(value)
+        return count
+
+    def _report_progress(self, steps=1):
+        self._progress_done += steps
+        if self._progress is not None:
+            self._progress(self._progress_done, self._progress_total)
+
+    def open(self, source: str, progress=None) -> bool:
+        """Read the log.
+
+        progress(done, total) is called while reading, it can raise LoadCancelled to stop.
+        """
+        self._progress = progress
+        try:
+            return self._open(source)
+        finally:
+            self._progress = None
+
+    def _open(self, source: str) -> bool:
         with h5py.File(source, "r") as file:
+            self._progress_done = 0
+            # one more step for the text logs
+            self._progress_total = self._count_signals(file) + 1
+            self._report_progress(0)
             self.data = self.__populate_numerical_data(file)
 
             # Find the root variable: try the configured name first, then
@@ -142,15 +198,15 @@ class MatfileSignalProvider(SignalProvider):
 
                 if "description_list" in root_variable.keys():
                     joint_ref = root_variable["description_list"]
-                    self.joints_name = [
-                        "".join(chr(c[0]) for c in file[ref]) for ref in joint_ref[0]
-                    ]
+                    self.joints_name = [_matlab_string(file[ref]) for ref in joint_ref[0]]
                 if "yarp_robot_name" in root_variable.keys():
                     robot_name_ref = root_variable["yarp_robot_name"]
                     try:
-                        self.robot_name = "".join(chr(c[0]) for c in robot_name_ref)
+                        self.robot_name = _matlab_string(robot_name_ref)
                     except:
                         pass
+
+            self._report_progress()
 
             # the files without version follow the format v0.0.1, see
             # https://github.com/gbionics/bipedal-locomotion-framework/blob/master/devices/YarpRobotLoggerDevice/docs/log-format/README.md
