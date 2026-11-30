@@ -139,6 +139,21 @@ def theme_colors(palette):
     }
 
 
+def scene_background(palette):
+    """Top and bottom colors (RGB in [0, 1]) of the background of the 3D view."""
+    colors = theme_colors(palette)
+    window = colors["window"]
+
+    def mix(color, other, amount):
+        return [(a * (1 - amount) + b * amount) / 255
+                for a, b in zip(color.getRgb()[:3], other.getRgb()[:3])]
+
+    if is_dark(palette):
+        # a slate lighter than the window, so that the dark parts of the robot stay visible
+        return mix(window, colors["text"], 0.2), mix(window, colors["accent"], 0.08)
+    return mix(window, colors["surface"], 0.6), mix(window, colors["accent"], 0.18)
+
+
 def window_stylesheet(palette):
     """Style the application windows using colors from the active Qt palette."""
     c = {k: v.name() for k, v in theme_colors(palette).items()}

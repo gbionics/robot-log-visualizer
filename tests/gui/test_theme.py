@@ -105,3 +105,21 @@ def test_signal_colors_have_contrast(application, background, dark):
     background = QColor(background)
     for color in DEFAULT_COLOR_CYCLE:
         assert contrast_ratio(readable_color(color, dark, background), background) >= 4.5
+
+
+def test_3d_view_background_follows_the_theme(visualizer):
+    from robot_log_visualizer.ui.theme import scene_background
+
+    window, provider = visualizer
+    sent = []
+    provider.set_background = lambda top, bottom: sent.append((top, bottom))
+    for mode in ("light", "dark"):
+        window.theme_actions[mode].trigger()
+        top, bottom = sent[-1]
+        assert (top, bottom) == scene_background(window.theme.app.palette())
+        brightness = [sum(color) / 3 for color in (top, bottom)]
+        if mode == "light":
+            assert min(brightness) > 0.75
+        else:
+            # lighter than black, so that the dark parts of the robot are visible
+            assert 0.1 < max(brightness) < 0.35

@@ -44,7 +44,7 @@ from robot_log_visualizer.ui.signal_tree import (SIGNAL_COLOR_ROLE, SignalSearch
                                                  selected_text_log)
 from robot_log_visualizer.ui.tab_style import SideTabStyle
 from robot_log_visualizer.ui.theme import (
-    ThemeController, is_dark, readable_color, window_stylesheet)
+    ThemeController, is_dark, readable_color, scene_background, window_stylesheet)
 # QtDesigner generated classes
 from robot_log_visualizer.ui.ui_loader import load_ui
 from robot_log_visualizer.ui.video_grid import VideoGridTab
@@ -255,6 +255,7 @@ class RobotViewerMainWindow(QtWidgets.QMainWindow):
             for plot_item in tab.plot_items:
                 plot_item.canvas.setPalette(self.theme.app.palette())
         self.text_log_view.update_theme()
+        self.meshcat_provider.set_background(*scene_background(self.theme.app.palette()))
         self.application_log.update_theme()
         for button, name in (
             (self.ui.startButton, "action-play.svg"),

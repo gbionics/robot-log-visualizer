@@ -3,6 +3,11 @@
 `robot-log-visualizer` implements a python visualizer to display the data logged with
 [`YarpRobotLoggerDevice`](https://github.com/gbionics/bipedal-locomotion-framework/tree/master/devices/YarpRobotLoggerDevice) application.
 
+![robot-log-visualizer in the light and dark themes, showing a log of the Gene robot walking](docs/images/robot-log-visualizer.png)
+
+<sub>The log in the image is synthetic. Robot model: Gene from
+[gb-robot-models](https://github.com/gbionics/gb-robot-models), licensed under CC BY-NC 4.0.</sub>
+
 ## 📝 Install
 
 Please follow one of the following methods to use the software
@@ -80,8 +85,6 @@ passing the log to open:
 ```console
 robot-log-visualizer my_log.mat
 ```
-
-[robot-log-visualizer.webm](https://github.com/gbionics/robot-log-visualizer/assets/16744101/3fd5c516-da17-4efa-b83b-392b5ce1383b)
 
 Large logs are read in the background: the progress is shown in a dialog, and the opening can be
 cancelled.
