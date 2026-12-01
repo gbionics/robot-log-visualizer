@@ -3,7 +3,7 @@
 `robot-log-visualizer` implements a python visualizer to display the data logged with
 [`YarpRobotLoggerDevice`](https://github.com/gbionics/bipedal-locomotion-framework/tree/master/devices/YarpRobotLoggerDevice) application.
 
-<!-- the video is uploaded to GitHub and linked here, it is not stored in the repository -->
+https://github.com/user-attachments/assets/7866576e-63f4-41ad-9c94-a8188f6e0749
 
 <sub>The log in the video is synthetic. Robot model: Gene from
 [gb-robot-models](https://github.com/gbionics/gb-robot-models), licensed under CC BY-NC 4.0.</sub>
