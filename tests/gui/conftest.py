@@ -40,6 +40,12 @@ def sample_log(tmp_path):
         signal = root.create_group("signal")
         signal.create_dataset("data", data=values[:, None, :])
         signal.create_dataset("timestamps", data=timestamps[:, None])
+        base = root.create_group("floating_base").create_group("position")
+        # the base moves forward of 0.1 m/s
+        base.create_dataset("data", data=np.column_stack((
+            0.1 * (timestamps - timestamps[0]), np.zeros_like(timestamps), np.full_like(timestamps, 0.9),
+        ))[:, None, :])
+        base.create_dataset("timestamps", data=timestamps[:, None])
         joints = root.create_group("joints_state").create_group("positions")
         joints.create_dataset("data", data=np.zeros((len(timestamps), 1, 2)))
         joints.create_dataset("timestamps", data=timestamps[:, None])

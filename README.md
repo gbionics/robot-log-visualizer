@@ -3,9 +3,9 @@
 `robot-log-visualizer` implements a python visualizer to display the data logged with
 [`YarpRobotLoggerDevice`](https://github.com/gbionics/bipedal-locomotion-framework/tree/master/devices/YarpRobotLoggerDevice) application.
 
-![robot-log-visualizer in the light and dark themes, showing a log of the Gene robot walking](docs/images/robot-log-visualizer.png)
+<!-- the video is uploaded to GitHub and linked here, it is not stored in the repository -->
 
-<sub>The log in the image is synthetic. Robot model: Gene from
+<sub>The log in the video is synthetic. Robot model: Gene from
 [gb-robot-models](https://github.com/gbionics/gb-robot-models), licensed under CC BY-NC 4.0.</sub>
 
 ## 📝 Install
@@ -94,6 +94,10 @@ text, e.g. `chest_imu` or `chest_imu/a_x`.
 
 All the plots show the same time range: zooming or panning the time axis of a plot does the same
 on the other plots.
+
+To show the robot moving in the 3D view, right click on a signal with three elements (e.g. the
+position of the base estimated by the robot) and select **Use as base position**: the camera follows
+the base of the robot, keeping the point of view chosen with the mouse.
 
 The panel below the plots has two tabs:
 

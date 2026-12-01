@@ -27,11 +27,12 @@ class SignalMenu:
 
     signal_provider() returns the provider of the open log. The images rendered from the signals
     are managed by the main window, through the callbacks has_image(key),
-    add_image(item, path, layout) and remove_image(item, key).
+    add_image(item, path, layout) and remove_image(item, key); base_changed() is called when
+    the signals used as the base of the robot change.
     """
 
     def __init__(self, tree, meshcat_provider, signal_provider, *, open_log, has_image,
-                 add_image, remove_image):
+                 add_image, remove_image, base_changed=lambda: None):
         self._tree = tree
         self._meshcat_provider = meshcat_provider
         self._signal_provider = signal_provider
@@ -39,6 +40,7 @@ class SignalMenu:
         self._has_image = has_image
         self._add_image = add_image
         self._remove_image = remove_image
+        self._base_changed = base_changed
         self.robot_state_path = RobotStatePath()
         # keys ("group/.../signal") of the signals shown in the 3D view, for each shape
         self.shown = {shape: set() for shape in SHAPES}
@@ -197,3 +199,4 @@ class SignalMenu:
         provider = self._signal_provider()
         if provider is not None:
             provider.robot_state_path = self.robot_state_path
+        self._base_changed()

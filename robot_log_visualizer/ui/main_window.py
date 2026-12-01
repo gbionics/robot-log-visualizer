@@ -28,6 +28,7 @@ from robot_log_visualizer.signal_provider.realtime_signal_provider import (
     ROBOT_REALTIME_KEY, RealtimeSignalProvider, are_deps_installed)
 from robot_log_visualizer.signal_provider.signal_provider import (
     ProviderType, SignalProvider)
+from robot_log_visualizer.ui.base_tracking import BaseTracking
 from robot_log_visualizer.ui.dialogs import (AboutDialog, SetRobotModelDialog,
                                              build_plot_title_box_dialog)
 from robot_log_visualizer.ui.grid_layout import (GridLayoutButton,
@@ -88,6 +89,8 @@ class RobotViewerMainWindow(QtWidgets.QMainWindow):
         self.image_items = {}
 
         self.about = AboutDialog(self)
+        # the camera of the 3D view follows the base of the robot
+        self.base_tracking = BaseTracking(self.ui.meshcatView)
         self._setup_side_tabs()
         self._setup_plot_tabs()
         self._setup_logs()
@@ -176,6 +179,7 @@ class RobotViewerMainWindow(QtWidgets.QMainWindow):
             has_image=lambda key: key in self.image_items,
             add_image=self.__add_image_item,
             remove_image=self.__remove_image_item,
+            base_changed=self.__track_robot_base,
         )
         tree.setContextMenuPolicy(Qt.CustomContextMenu)
         tree.customContextMenuRequested.connect(self.signal_menu.exec_at)
@@ -362,6 +366,7 @@ class RobotViewerMainWindow(QtWidgets.QMainWindow):
         if plot_tab is not None:
             for plot_item in plot_tab.visible_plot_items:
                 plot_item.canvas.update_vline_value(self.signal_provider.current_time)
+        self.__track_robot_base()
         self.slider_pressed = False
 
     def seek_time(self, seconds):
@@ -620,6 +625,15 @@ class RobotViewerMainWindow(QtWidgets.QMainWindow):
         slider_max = self.ui.timeSlider.maximum()
         if slider_max > 0:
             self.__set_videos_position(float(index) / float(slider_max))
+        self.__track_robot_base()
+
+    def __track_robot_base(self):
+        """Keep the robot in the 3D view when the position of its base is logged."""
+        path = self.signal_menu.robot_state_path.base_position_path
+        position = None
+        if path and self.signal_provider is not None:
+            position = self.signal_provider.get_item_from_path_at_index(path, self.signal_provider.index)
+        self.base_tracking.follow(position)
 
     def __set_videos_position(self, dataset_percentage):
         """Seek the videos to the current instant of the dataset.

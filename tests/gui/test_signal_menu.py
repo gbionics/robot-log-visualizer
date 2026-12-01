@@ -42,3 +42,36 @@ def test_signal_menu(visualizer, sample_log, wait_until):
     menu.use_as_base_orientation(signal, None)
     assert window.signal_provider.robot_state_path.base_orientation_path == []
     assert signal.background(0).style() == Qt.NoBrush
+
+
+def test_camera_follows_the_base(visualizer, sample_log, wait_until):
+    import numpy as np
+    from robot_log_visualizer.ui.signal_tree import item_from_path
+
+    window, _ = visualizer
+    load_log(window, sample_log[0], wait_until)
+    scripts = []
+
+    class Page:
+        def runJavaScript(self, script):
+            scripts.append(script)
+
+    class View:
+        def page(self):
+            return Page()
+
+    window.base_tracking._web_view = View()
+    window.seek_time(1.0)
+    # without a base position the robot stays at the origin, the camera does not move
+    assert not scripts
+
+    base = item_from_path(window.ui.variableTreeWidget, ["floating_base", "position"])
+    window.signal_menu.use_as_base_position(base)
+    # the camera moves at once with the robot, from the origin to the base, only horizontally
+    assert len(scripts) == 1 and "viewer.controls.target" in scripts[-1]
+    np.testing.assert_allclose(window.base_tracking._last, [0.1, 0.0, 0.0], atol=1e-9)
+    window.seek_time(3.0)
+    np.testing.assert_allclose(window.base_tracking._last, [0.3, 0.0, 0.0], atol=1e-9)
+    assert len(scripts) == 2
+    window.signal_menu.use_as_base_position(base, False)
+    np.testing.assert_allclose(window.base_tracking._last, [0.0, 0.0, 0.0])
