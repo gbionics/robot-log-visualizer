@@ -20,12 +20,14 @@ def parse_arguments(argv):
         prog="robot-log-visualizer", description="Visualize the data logged by the robot logger."
     )
     parser.add_argument("file", nargs="?", help="log (.mat file) to open")
-    # the remaining arguments are the ones of Qt, e.g. -platform
-    return parser.parse_known_args(argv)
+    return parser.parse_args(argv)
 
 
 def main():
-    arguments, qt_arguments = parse_arguments(sys.argv[1:])
+    # Qt removes the options it recognizes (e.g. -platform offscreen) from app.arguments(),
+    # hence their values are not taken as the log to open
+    app = QApplication(sys.argv)
+    arguments = parse_arguments(app.arguments()[1:])
 
     thread_periods = {
         "meshcat_provider": 0.05,
@@ -34,9 +36,6 @@ def main():
     }
 
     meshcat_provider = MeshcatProvider(period=thread_periods["meshcat_provider"])
-
-    # instantiate a QApplication
-    app = QApplication(sys.argv[:1] + qt_arguments)
 
     # instantiate the main window
     gui = RobotViewerMainWindow(

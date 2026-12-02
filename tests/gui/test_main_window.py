@@ -328,6 +328,9 @@ def test_playback_shortcuts(visualizer, sample_log, wait_until):
     window.ui.timeSlider.triggerAction(QAbstractSlider.SliderSingleStepAdd)
     assert window.signal_provider.index == 21
     assert window.format_time(3725.5) == "1:02:05.50"
+    # the seconds are rounded before being split in minutes and hours
+    assert window.format_time(59.996) == "01:00.00"
+    assert window.format_time(3599.999) == "1:00:00.00"
 
 
 @pytest.mark.parametrize("mode", ["light", "dark"])

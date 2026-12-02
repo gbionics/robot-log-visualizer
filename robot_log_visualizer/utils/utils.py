@@ -9,7 +9,8 @@ from enum import Enum
 
 def format_time(seconds):
     """Format a time in seconds as mm:ss.cc, or h:mm:ss.cc from one hour."""
-    seconds = max(0.0, float(seconds))
+    # rounded before divmod, so that e.g. 59.996 gives 01:00.00 and not 00:60.00
+    seconds = round(max(0.0, float(seconds)), 2)
     hours, rest = divmod(seconds, 3600)
     minutes, seconds = divmod(rest, 60)
     if hours:
