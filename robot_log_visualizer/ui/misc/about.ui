@@ -1,42 +1,92 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (C) 2026 Istituto Italiano di Tecnologia (IIT).
+     Copyright (C) 2026 Generative Bionics S.R.L.
+     Released under the BSD 3-Clause License. -->
 <ui version="4.0">
  <class>aboutWindow</class>
- <widget class="QMainWindow" name="aboutWindow">
-  <property name="geometry">
-   <rect>
-    <x>0</x>
-    <y>0</y>
-    <width>541</width>
-    <height>102</height>
-   </rect>
-  </property>
-  <property name="maximumSize">
-   <size>
-    <width>541</width>
-    <height>102</height>
-   </size>
-  </property>
+ <widget class="QDialog" name="aboutWindow">
   <property name="windowTitle">
-   <string>Robot Log Visualizer - About</string>
+   <string>About Robot Log Visualizer</string>
   </property>
-  <widget class="QWidget" name="centralwidget">
-   <layout class="QHBoxLayout" name="horizontalLayout">
-    <item>
-     <widget class="QLabel" name="label_2">
-      <property name="enabled">
-       <bool>true</bool>
-      </property>
-      <property name="text">
-       <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:14pt; font-weight:600;&quot;&gt;About Robot Log Visualizer&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-size:12pt;&quot;&gt;This program is Licensed under the &lt;/span&gt;&lt;a href=&quot;https://github.com/ami-iit/robot-log-visualizer/blob/main/LICENSE&quot;&gt;&lt;span style=&quot; font-size:12pt; text-decoration: underline; color:#0000ff;&quot;&gt;3-Clause BSD License&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-size:12pt;&quot;&gt;The project is mantained by the &lt;/span&gt;&lt;a href=&quot;https://ami.iit.it/&quot;&gt;&lt;span style=&quot; font-size:12pt; text-decoration: underline; color:#0000ff;&quot;&gt;Artificial and Mechanical Intelligence lab&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-      </property>
-      <property name="openExternalLinks">
-       <bool>true</bool>
-      </property>
-     </widget>
-    </item>
-   </layout>
-  </widget>
+  <layout class="QVBoxLayout" name="mainLayout">
+   <property name="spacing">
+    <number>16</number>
+   </property>
+   <property name="leftMargin">
+    <number>24</number>
+   </property>
+   <property name="topMargin">
+    <number>24</number>
+   </property>
+   <property name="rightMargin">
+    <number>24</number>
+   </property>
+   <property name="bottomMargin">
+    <number>16</number>
+   </property>
+   <item>
+    <layout class="QHBoxLayout" name="headerLayout">
+     <property name="spacing">
+      <number>16</number>
+     </property>
+     <item>
+      <widget class="QLabel" name="aboutIcon">
+       <property name="alignment">
+        <set>Qt::AlignTop</set>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <layout class="QVBoxLayout" name="textLayout">
+       <property name="spacing">
+        <number>6</number>
+       </property>
+       <item>
+        <widget class="QLabel" name="aboutTitle">
+         <property name="text">
+          <string>Robot Log Visualizer</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLabel" name="aboutVersion"/>
+       </item>
+       <item>
+        <widget class="QLabel" name="label_2">
+         <property name="text">
+          <string>&lt;p&gt;Visualize the logs recorded by the robot logger: signals, videos and the 3D robot.&lt;/p&gt;&lt;p&gt;Licensed under the &lt;a href=&quot;https://github.com/gbionics/robot-log-visualizer/blob/main/LICENSE&quot;&gt;3-Clause BSD License&lt;/a&gt;.&lt;br/&gt;Maintained by &lt;a href=&quot;https://gbionics.ai/&quot;&gt;Generative Bionics&lt;/a&gt;.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;https://github.com/gbionics/robot-log-visualizer&quot;&gt;Source code&lt;/a&gt; · &lt;a href=&quot;https://github.com/gbionics/robot-log-visualizer/issues&quot;&gt;Report an issue&lt;/a&gt;&lt;/p&gt;</string>
+         </property>
+         <property name="textFormat">
+          <enum>Qt::RichText</enum>
+         </property>
+         <property name="wordWrap">
+          <bool>true</bool>
+         </property>
+         <property name="openExternalLinks">
+          <bool>true</bool>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QDialogButtonBox" name="buttonBox">
+     <property name="standardButtons">
+      <set>QDialogButtonBox::Close</set>
+     </property>
+    </widget>
+   </item>
+  </layout>
  </widget>
  <resources/>
- <connections/>
+ <connections>
+  <connection>
+   <sender>buttonBox</sender>
+   <signal>rejected()</signal>
+   <receiver>aboutWindow</receiver>
+   <slot>reject()</slot>
+  </connection>
+ </connections>
 </ui>

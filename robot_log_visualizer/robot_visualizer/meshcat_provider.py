@@ -12,6 +12,22 @@ from qtpy.QtCore import QMutex, QMutexLocker, QThread
 
 from robot_log_visualizer.utils.utils import PeriodicThreadState
 
+# color of the parts of the robot without a color in the model, iDynTree would show them in black
+DEFAULT_ROBOT_COLOR = (0.74, 0.76, 0.8, 1.0)
+
+
+def set_default_colors(model, color=DEFAULT_ROBOT_COLOR):
+    """Give a color to the visual shapes of the model that do not have one, return their number."""
+    colored = 0
+    for link_shapes in model.visualSolidShapes().getLinkSolidShapes():
+        for shape in link_shapes:
+            material = shape.getMaterial()
+            if not material.hasColor():
+                material.setColor(idyn.Vector4(list(color)))
+                shape.setMaterial(material)
+                colored += 1
+    return colored
+
 
 class MeshcatProvider(QThread):
     def __init__(self, period):
@@ -38,49 +54,55 @@ class MeshcatProvider(QThread):
 
     @property
     def state(self):
-        locker = QMutexLocker(self.state_lock)
-        value = self._state
-        return value
+        with QMutexLocker(self.state_lock):
+            return self._state
 
     @state.setter
     def state(self, new_state: PeriodicThreadState):
-        locker = QMutexLocker(self.state_lock)
-        self._state = new_state
+        with QMutexLocker(self.state_lock):
+            self._state = new_state
 
     def register_3d_point(self, point_path, color):
         radius = 0.02
-        locker = QMutexLocker(self.meshcat_visualizer_mutex)
-        self._registered_3d_points.add(point_path)
-        self._meshcat_visualizer.load_sphere(
-            radius=radius, color=color, shape_name=point_path
-        )
+        with QMutexLocker(self.meshcat_visualizer_mutex):
+            self._registered_3d_points.add(point_path)
+            self._meshcat_visualizer.load_sphere(
+                radius=radius, color=color, shape_name=point_path
+            )
 
     def register_3d_arrow(self, arrow_path, color):
         radius = 0.02
-        locker = QMutexLocker(self.meshcat_visualizer_mutex)
-        self._register_3d_arrow.add(arrow_path)
-        self._meshcat_visualizer.load_arrow(
-            radius=radius, color=color, shape_name=arrow_path
-        )
+        with QMutexLocker(self.meshcat_visualizer_mutex):
+            self._register_3d_arrow.add(arrow_path)
+            self._meshcat_visualizer.load_arrow(
+                radius=radius, color=color, shape_name=arrow_path
+            )
 
     def register_3d_trajectory(self, trajectory_path, color):
-        locker = QMutexLocker(self.meshcat_visualizer_mutex)
-        self._registered_3d_trajectories[trajectory_path] = (False, color)
+        with QMutexLocker(self.meshcat_visualizer_mutex):
+            self._registered_3d_trajectories[trajectory_path] = (False, color)
 
     def unregister_3d_point(self, point_path):
-        locker = QMutexLocker(self.meshcat_visualizer_mutex)
-        self._registered_3d_points.remove(point_path)
-        self._meshcat_visualizer.delete(shape_name=point_path)
+        with QMutexLocker(self.meshcat_visualizer_mutex):
+            self._registered_3d_points.remove(point_path)
+            self._meshcat_visualizer.delete(shape_name=point_path)
 
     def unregister_3d_trajectory(self, trajectory_path):
-        locker = QMutexLocker(self.meshcat_visualizer_mutex)
-        self._registered_3d_trajectories.pop(trajectory_path, None)
-        self._meshcat_visualizer.delete(shape_name=trajectory_path)
+        with QMutexLocker(self.meshcat_visualizer_mutex):
+            self._registered_3d_trajectories.pop(trajectory_path, None)
+            self._meshcat_visualizer.delete(shape_name=trajectory_path)
 
     def unregister_3d_arrow(self, arrow_path):
-        locker = QMutexLocker(self.meshcat_visualizer_mutex)
-        self._register_3d_arrow.remove(arrow_path)
-        self._meshcat_visualizer.delete(shape_name=arrow_path)
+        with QMutexLocker(self.meshcat_visualizer_mutex):
+            self._register_3d_arrow.remove(arrow_path)
+            self._meshcat_visualizer.delete(shape_name=arrow_path)
+
+    def set_background(self, top_color, bottom_color):
+        """Colors (RGB in [0, 1]) of the gradient in the background of the 3D view."""
+        with QMutexLocker(self.meshcat_visualizer_mutex):
+            background = self._meshcat_visualizer.viewer["/Background"]
+            background.set_property("top_color", [float(c) for c in top_color])
+            background.set_property("bottom_color", [float(c) for c in bottom_color])
 
     def set_signal_provider(self, signal_provider):
         self._signal_provider = signal_provider
@@ -159,6 +181,7 @@ class MeshcatProvider(QThread):
 
             self.base_frame = base_frame
 
+        set_default_colors(model)
         self._meshcat_visualizer.load_model(
             model, model_name="robot", color=0.8, base_link=link_frame
         )

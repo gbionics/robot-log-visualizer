@@ -1,0 +1,10 @@
+<!-- Copyright (C) 2026 Istituto Italiano di Tecnologia (IIT).
+     Copyright (C) 2026 Generative Bionics S.R.L.
+     Released under the BSD 3-Clause License. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24">
+  <g fill="none" stroke="#000" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3.5" y="3.5" width="17" height="17" rx="3"/>
+    <path d="M9 8h7.5M9 12h7.5M9 16h7.5"/>
+  </g>
+  <g fill="#000"><circle cx="6.5" cy="8" r="0.9"/><circle cx="6.5" cy="12" r="0.9"/><circle cx="6.5" cy="16" r="0.9"/></g>
+</svg>

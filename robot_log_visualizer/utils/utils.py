@@ -7,6 +7,17 @@ from __future__ import annotations
 from enum import Enum
 
 
+def format_time(seconds):
+    """Format a time in seconds as mm:ss.cc, or h:mm:ss.cc from one hour."""
+    # rounded before divmod, so that e.g. 59.996 gives 01:00.00 and not 00:60.00
+    seconds = round(max(0.0, float(seconds)), 2)
+    hours, rest = divmod(seconds, 3600)
+    minutes, seconds = divmod(rest, 60)
+    if hours:
+        return f"{int(hours)}:{int(minutes):02d}:{seconds:05.2f}"
+    return f"{int(minutes):02d}:{seconds:05.2f}"
+
+
 class PeriodicThreadState(Enum):
     running = (0,)
     pause = (1,)
@@ -29,9 +40,6 @@ class Color:
 
     def as_hex(self) -> str:
         return self.hex
-
-    def as_rgb(self) -> tuple[int, int, int]:
-        return self.hex_to_rgb(self.hex)
 
     def as_normalized_rgb(self) -> tuple[float, float, float]:
         return self.get_to_normalized_rgb(self.hex)

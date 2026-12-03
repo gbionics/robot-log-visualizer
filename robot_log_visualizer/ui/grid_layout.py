@@ -1,3 +1,4 @@
+# Copyright (C) 2026 Istituto Italiano di Tecnologia (IIT). All rights reserved.
 # Copyright (C) 2026 Generative Bionics S.R.L. All rights reserved.
 # This software may be modified and distributed under the terms of the
 # Released under the terms of the BSD 3-Clause License
@@ -54,7 +55,9 @@ class GridLayoutButton(QToolButton):
 
     def __init__(self, tooltip, parent=None):
         super().__init__(parent)
+        self.setObjectName("gridLayoutButton")
         self.setToolTip(tooltip)
+        self.setAccessibleName(tooltip)
         self.setPopupMode(QToolButton.InstantPopup)
         menu = QMenu(self)
         group = QActionGroup(self)

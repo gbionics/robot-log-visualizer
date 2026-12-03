@@ -1,13 +1,18 @@
 # 🤖 robot-log-visualizer
 
 `robot-log-visualizer` implements a python visualizer to display the data logged with
-[`YarpRobotLoggerDevice`](https://github.com/ami-iit/bipedal-locomotion-framework/tree/master/devices/YarpRobotLoggerDevice) application.
+[`YarpRobotLoggerDevice`](https://github.com/gbionics/bipedal-locomotion-framework/tree/master/devices/YarpRobotLoggerDevice) application.
+
+https://github.com/user-attachments/assets/7866576e-63f4-41ad-9c94-a8188f6e0749
+
+<sub>The log in the video is synthetic. Robot model: Gene from
+[gb-robot-models](https://github.com/gbionics/gb-robot-models), licensed under CC BY-NC 4.0.</sub>
 
 ## 📝 Install
 
 Please follow one of the following methods to use the software
 
-### <img src="https://github.com/ami-iit/robot-log-visualizer/assets/16744101/8de4bc21-26be-4ec5-a262-6179b53ef082" width="22" height="22"/> Install with `conda` (recommended)
+### <img src="https://github.com/gbionics/robot-log-visualizer/assets/16744101/8de4bc21-26be-4ec5-a262-6179b53ef082" width="22" height="22"/> Install with `conda` (recommended)
 
 Assuming that you have [`conda`](https://docs.conda.io/en/latest/) installed, you can create a new environment and install the `robot-log-visualizer` with the following commands:
 ```console
@@ -53,7 +58,7 @@ pip install robot-log-visualizer
 If you want to use the latest feature of the `robot-log-visualizer` you can install it with the
 following command
 ```console
-python -m pip install git+https://github.com/ami-iit/robot-log-visualizer.git
+python -m pip install git+https://github.com/gbionics/robot-log-visualizer.git
 ```
 
 ### Using PyQt5
@@ -74,12 +79,52 @@ robot-log-visualizer
 
 ## 🏃 Usage
 
-Once you have installed the `robot-log-visualizer` you can run it from the terminal.
+Once you have installed the `robot-log-visualizer` you can run it from the terminal, optionally
+passing the log to open:
 
-[robot-log-visualizer.webm](https://github.com/ami-iit/robot-log-visualizer/assets/16744101/3fd5c516-da17-4efa-b83b-392b5ce1383b)
+```console
+robot-log-visualizer my_log.mat
+```
 
-You can navigate the dataset thanks to the slider or by pressing `Ctrl-f` and `Ctrl-b` to move
-forward and backward.
+Large logs are read in the background: the progress is shown in a dialog, and the opening can be
+cancelled.
+
+Type in the search box above the variables to show only the signals whose name or path contains the
+text, e.g. `chest_imu` or `chest_imu/a_x`.
+
+All the plots show the same time range: zooming or panning the time axis of a plot does the same
+on the other plots.
+
+To show the robot moving in the 3D view, right click on a signal with three elements (e.g. the
+position of the base estimated by the robot) and select **Use as base position**: the camera follows
+the base of the robot, keeping the point of view chosen with the mouse.
+
+The panel below the plots has two tabs:
+
+- **Text logs** shows the messages logged by the robot. Select a source on the left, then search
+  the messages, show or hide each level, and copy the selected messages (`Ctrl+C` or right click).
+  The message at the current time is highlighted and, with **Follow playback**, kept visible. Double
+  click a message to move the log to its time.
+- **Application log** shows the messages of the visualizer, e.g. the opened files and the errors.
+  The debug messages are hidden by default.
+
+You can navigate the dataset with the slider, or with the keyboard (see the **Playback** menu):
+
+| Shortcut | Action |
+|:---|:---|
+| `Space` | Play / pause |
+| `Ctrl+F` / `Ctrl+B` | Next / previous sample |
+| `Shift+Right` / `Shift+Left` | Forward / back 1 s |
+| `Ctrl+Shift+Right` / `Ctrl+Shift+Left` | Forward / back 10 s |
+| `Ctrl+Home` / `Ctrl+End` | Go to the start / end of the log |
+
+### Appearance
+
+Use **Edit → Theme** to choose System, Light, or Dark. The selection is saved
+between runs. System follows Qt's color-scheme preference; on Linux it also uses
+the desktop appearance portal when Qt does not report a preference. If neither
+reports one, the brightness of the initial Qt palette selects the light or dark
+theme. The embedded Meshcat view and video content have their own backgrounds.
 
 > [!IMPORTANT]
 > `robot-log-visualizer` only supports reading `.mat` file [version 7.3 or newer](https://www.mathworks.com/help/matlab/import_export/mat-file-versions.html).
@@ -93,7 +138,7 @@ forward and backward.
 | [`v0.0.1`](https://github.com/gbionics/bipedal-locomotion-framework/blob/master/devices/YarpRobotLoggerDevice/docs/log-format/v0.0.1.md) (no `version` variable) | `bipedal-locomotion-framework` up to `v0.28.0` | Not loaded automatically, it can be set manually. |
 
 ### 🤖 Robot model
-Starting from the format `v0.1.0`, the log stores the robot model as a URI (e.g., `package://ergoCub/robots/ergoCubSN001/model.urdf`) that is resolved with [`resolve-robotics-uri-py`](https://github.com/ami-iit/resolve-robotics-uri-py). The packages are searched in the folders listed in the environment variables supported by `resolve-robotics-uri-py`, e.g., `GAZEBO_MODEL_PATH`, `GZ_SIM_RESOURCE_PATH`, `ROS_PACKAGE_PATH` and `AMENT_PREFIX_PATH`. Please remember to add the folder containing your model to one of these environment variables, e.g.
+Starting from the format `v0.1.0`, the log stores the robot model as a URI (e.g., `package://ergoCub/robots/ergoCubSN001/model.urdf`) that is resolved with [`resolve-robotics-uri-py`](https://github.com/gbionics/resolve-robotics-uri-py). The packages are searched in the folders listed in the environment variables supported by `resolve-robotics-uri-py`, e.g., `GAZEBO_MODEL_PATH`, `GZ_SIM_RESOURCE_PATH`, `ROS_PACKAGE_PATH` and `AMENT_PREFIX_PATH`. Please remember to add the folder containing your model to one of these environment variables, e.g.
 ```console
 export GAZEBO_MODEL_PATH=${GAZEBO_MODEL_PATH}:~/my-models
 ```
@@ -109,14 +154,37 @@ When a `.mat` file is opened, the videos saved by the logger in the same folder 
 
 See the [visualization section of the format specification](https://github.com/gbionics/bipedal-locomotion-framework/blob/master/devices/YarpRobotLoggerDevice/docs/log-format/v0.1.0.md#visualization-with-robot-log-visualizer) for the details.
 
+## 🛠️ Development
+
+The application is organized in layers, the lower ones do not depend on the GUI:
+
+| Package | Content |
+|:---|:---|
+| `robot_log_visualizer/signal_provider` | Data layer: reading the `.mat` logs (`matfile_signal_provider.py`) and the real-time stream (`realtime_signal_provider.py`), with the common `SignalProvider` thread that moves the current time; background loading of the logs (`log_loader.py`) and the videos saved next to them (`log_videos.py`). |
+| `robot_log_visualizer/robot_visualizer` | 3D view of the robot with Meshcat (`meshcat_provider.py`). |
+| `robot_log_visualizer/plotter` | Plot of the signals with pyqtgraph, and the time range shared by the plots. |
+| `robot_log_visualizer/ui` | Widgets. `main_window.py` creates them and connects them to the providers; each part of the window has its own module, e.g. `signal_tree.py` (tree and search of the signals), `signal_menu.py` (context menu of the signals), `log_view.py` (text and application logs), `video_item.py` and `video_grid.py` (videos), `theme.py` (light and dark themes), `dialogs.py`. The layouts are the Qt Designer files in `ui/misc`, with the icons. |
+
+Run the tests with `pixi run test` (PySide6) and `pixi run -e pyqt5 test` (PyQt5). The GUI tests
+in `tests/gui` run without a display, in a child process that isolates native Qt crashes; to run
+some of them directly, e.g. while developing, set `ROBOT_LOG_VISUALIZER_GUI_TESTS=1`:
+
+```console
+ROBOT_LOG_VISUALIZER_GUI_TESTS=1 pixi run python -m pytest tests/gui/test_logs.py
+```
+
 ##  🐛 Bug reports and support
-All types of [issues](https://github.com/ami-iit/robot-log-visualizer/issues/new) are welcome.
+All types of [issues](https://github.com/gbionics/robot-log-visualizer/issues/new) are welcome.
 
 ## 📝 License
 Materials in this repository are distributed under the following license:
 
-> All software is licensed under the BSD 3-Clause License. See [LICENSE](https://github.com/ami-iit/robot-log-visualizer/blob/main/LICENSE) file for details.
+> The software and bundled icons are licensed under the BSD 3-Clause License.
+> Copyright holders include Istituto Italiano di Tecnologia (IIT) and Generative Bionics S.R.L.
+> See [LICENSE](https://github.com/gbionics/robot-log-visualizer/blob/main/LICENSE) for details.
 
 ## 🧑‍💻 Maintainer
+
+`robot-log-visualizer` is maintained by [Generative Bionics](https://gbionics.ai/).
 
 * Giulio Romualdi ([@GiulioRomualdi](https://github.com/GiulioRomualdi))
