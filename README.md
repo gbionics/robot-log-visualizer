@@ -36,10 +36,10 @@ See the pixi homepage: [pixi](https://pixi.run).
 
 ### 🐍 Install from `pip` with apt python
 
-Install `python3`, if not installed (in **Ubuntu 20.04**):
+Install `python3`, if not installed (in **Ubuntu 22.04**):
 
 ```console
-sudo apt install python3.8 python3-virtualenv swig
+sudo apt install python3.10 python3-virtualenv swig
 ```
 
 Create a [virtual environment](https://docs.python.org/3/library/venv.html#venv-def) and activate it. For example:
