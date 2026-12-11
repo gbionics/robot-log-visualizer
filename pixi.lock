@@ -19800,4 +19800,4 @@ packages:
   - h5py
   - pyqtgraph
   - av
-  requires_python: '>=3.8'
+  requires_python: '>=3.9'
