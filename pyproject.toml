@@ -6,7 +6,7 @@
 build-backend = "setuptools.build_meta"
 requires = [
     "wheel",
-    "setuptools>=45",
+    "setuptools>=77",
     "setuptools_scm[toml]>=6.0",
 ]
 
@@ -15,7 +15,8 @@ name = "robot-log-visualizer"
 description = "Visualizer for robot logger"
 readme = "README.md"
 requires-python = ">=3.8"
-license = { file = "LICENSE" }
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
 authors = [
     { name = "Giulio Romualdi", email = "giulio.romualdi@gmail.com" },
 ]
